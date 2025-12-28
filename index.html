@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tailwind Chat App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #dbdee2; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-80 bg-white border-r border-gray-200 transform -translate-x-full transition-transform duration-300 ease-in-out md:relative md:translate-x-0 flex flex-col">
+            <!-- Sidebar Header -->
+            <div class="p-4 border-b border-gray-200 flex justify-between items-center">
+                <h1 class="text-xl font-bold text-indigo-600">Messages</h1>
+                <button onclick="toggleSidebar()" class="md:hidden p-2 text-gray-500">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+
+            <!-- Search -->
+            <div class="p-4">
+                <div class="relative">
+                    <i data-lucide="search" class="absolute left-3 top-2.5 text-gray-400 w-4 h-4"></i>
+                    <input type="text" placeholder="Search chats..." class="w-full pl-10 pr-4 py-2 bg-gray-100 border-none rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm">
+                </div>
+            </div>
+
+            <!-- Contact List -->
+            <div id="contact-list" class="flex-1 overflow-y-auto custom-scrollbar">
+                <!-- Contacts will be injected here by JS -->
+            </div>
+
+            <!-- User Profile -->
+            <div class="p-4 border-t border-gray-200 flex items-center gap-3">
+                <img src="https://ui-avatars.com/api/?name=John+Doe&background=4f46e5&color=fff" class="w-10 h-10 rounded-full">
+                <div class="flex-1">
+                    <p class="text-sm font-semibold">John Doe</p>
+                    <p class="text-xs text-green-500">Online</p>
+                </div>
+                <i data-lucide="settings" class="w-5 h-5 text-gray-400 cursor-pointer"></i>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="flex-1 flex flex-col min-w-0 bg-white">
+            <!-- Chat Header -->
+            <header class="h-16 border-b border-gray-200 flex items-center justify-between px-4 bg-white">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar()" class="md:hidden p-2 -ml-2 text-gray-500">
+                        <i data-lucide="menu"></i>
+                    </button>
+                    <div class="relative">
+                        <img id="active-avatar" src="" class="w-10 h-10 rounded-full">
+                        <div class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
+                    </div>
+                    <div>
+                        <h2 id="active-name" class="font-semibold text-gray-800 leading-tight">Select a contact</h2>
+                        <p id="active-status" class="text-xs text-gray-500">Online</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 text-gray-500">
+                    <i data-lucide="phone" class="w-5 h-5 cursor-pointer hover:text-indigo-600"></i>
+                    <i data-lucide="video" class="w-5 h-5 cursor-pointer hover:text-indigo-600"></i>
+                    <i data-lucide="more-vertical" class="w-5 h-5 cursor-pointer hover:text-indigo-600"></i>
+                </div>
+            </header>
+
+            <!-- Messages Container -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 custom-scrollbar">
+                <!-- Messages will be injected here -->
+                <div class="flex flex-col items-center justify-center h-full text-gray-400">
+                    <i data-lucide="message-square" class="w-12 h-12 mb-2"></i>
+                    <p>Select a contact to start chatting</p>
+                </div>
+            </div>
+
+            <!-- Message Input -->
+            <footer class="p-4 bg-white border-t border-gray-200">
+                <form id="chat-form" class="flex items-center gap-2">
+                    <button type="button" class="p-2 text-gray-400 hover:text-indigo-600">
+                        <i data-lucide="plus-circle"></i>
+                    </button>
+                    <input id="message-input" type="text" placeholder="Type a message..." class="flex-1 border-none bg-gray-100 rounded-full px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <button type="submit" class="p-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700 transition">
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                    </button>
+                </form>
+            </footer>
+        </main>
+
+    </div>
+
+    <script>
+        // Mock Data
+        const contacts = [
+            { id: 1, name: 'Alice Freeman', avatar: 'https://i.pravatar.cc/150?u=1', lastMsg: 'I\'ll be there in 5 mins!', time: '12:45 PM', online: true },
+            { id: 2, name: 'Bobs Smith', avatar: 'https://i.pravatar.cc/150?u=2', lastMsg: 'Did you see the latest update?', time: 'Yesterday', online: false },
+            { id: 3, name: 'Charlie Day', avatar: 'https://i.pravatar.cc/150?u=3', lastMsg: 'The project is looking great!', time: 'Tuesday', online: true },
+        ];
+
+        let activeContactId = null;
+        const messages = {
+            1: [{ text: "Hey! Are you coming?", sent: false }, { text: "I'll be there in 5 mins!", sent: false }],
+            2: [{ text: "Hello Bob!", sent: true }],
+            3: []
+        };
+
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // DOM Elements
+        const contactList = document.getElementById('contact-list');
+        const chatMessages = document.getElementById('chat-messages');
+        const chatForm = document.getElementById('chat-form');
+        const messageInput = document.getElementById('message-input');
+        const activeName = document.getElementById('active-name');
+        const activeAvatar = document.getElementById('active-avatar');
+        const sidebar = document.getElementById('sidebar');
+
+        // Render Contact List
+        function renderContacts() {
+            contactList.innerHTML = contacts.map(contact => `
+                <div onclick="selectContact(${contact.id})" class="flex items-center gap-3 p-4 cursor-pointer hover:bg-gray-50 transition-colors ${activeContactId === contact.id ? 'bg-indigo-50 border-r-4 border-indigo-600' : ''}">
+                    <div class="relative">
+                        <img src="${contact.avatar}" class="w-12 h-12 rounded-full">
+                        ${contact.online ? '<div class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>' : ''}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex justify-between items-baseline">
+                            <h3 class="text-sm font-semibold truncate">${contact.name}</h3>
+                            <span class="text-xs text-gray-400">${contact.time}</span>
+                        </div>
+                        <p class="text-xs text-gray-500 truncate">${contact.lastMsg}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Select Contact
+        window.selectContact = (id) => {
+            activeContactId = id;
+            const contact = contacts.find(c => c.id === id);
+            activeName.innerText = contact.name;
+            activeAvatar.src = contact.avatar;
+            renderContacts();
+            renderMessages();
+            
+            // Close sidebar on mobile after selection
+            if (window.innerWidth < 768) {
+                toggleSidebar();
+            }
+        };
+
+        // Render Messages
+        function renderMessages() {
+            if (!activeContactId) return;
+            const chatLog = messages[activeContactId] || [];
+            
+            chatMessages.innerHTML = chatLog.map(msg => `
+                <div class="flex ${msg.sent ? 'justify-end' : 'justify-start'}">
+                    <div class="max-w-[70%] px-4 py-2 rounded-2xl shadow-sm ${msg.sent ? 'bg-indigo-600 text-white rounded-tr-none' : 'bg-white text-gray-800 rounded-tl-none border border-gray-100'}">
+                        <p class="text-sm">${msg.text}</p>
+                    </div>
+                </div>
+            `).join('');
+            
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            lucide.createIcons();
+        }
+
+        // Handle Send Message
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = messageInput.value.trim();
+            if (!text || !activeContactId) return;
+
+            // Add message to state
+            messages[activeContactId].push({ text, sent: true });
+            messageInput.value = '';
+            renderMessages();
+
+            // Mock automatic reply
+            setTimeout(() => {
+                if (activeContactId) {
+                    messages[activeContactId].push({ text: "This is a mock reply!", sent: false });
+                    renderMessages();
+                }
+            }, 1000);
+        });
+
+        // Mobile Sidebar Toggle
+        window.toggleSidebar = () => {
+            sidebar.classList.toggle('-translate-x-full');
+        };
+
+        // Initialize
+        renderContacts();
+    </script>
+</body>
+</html>
